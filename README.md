@@ -17,11 +17,11 @@ Jedna statyczna binarka, tylko biblioteka standardowa Go.
 
 ## Linux (AlmaLinux) - wersja z goscapy
 Wymaga Go 1.26+ (goscapy) i internetu przy pierwszej budowie. goscapy działa tylko na Linuxie i macOS.
-    make tidy             # pobiera goscapy, tworzy go.sum
-    make build && sudo make install
+    - make tidy             # pobiera goscapy, tworzy go.sum
+    - make build && sudo make install
 Bez Go 1.26: `make build-rawsock` (ta sama funkcjonalność, tylko stdlib).
-    sudo systemctl enable --now netmon
-    journalctl -t netmon -f
+    - sudo systemctl enable --now netmon
+    - journalctl -t netmon -f
 
 ## Windows (testy)
     make windows              # lub: GOOS=windows go build -o netmon.exe .
@@ -29,7 +29,7 @@ Bez Go 1.26: `make build-rawsock` (ta sama funkcjonalność, tylko stdlib).
 Nie wymaga Npcap ani administratora. Baza domyślnie: known_macs.json w bieżącym katalogu.
 Ograniczenia: brak pasywnego nasłuchu, brak syslog (-logfile zamiast tego).
 Pierwszy skan to baseline - zapisuje urządzenia bez alarmów.
-Reset baseline: usuń known_macs.json.
+Reset baseline: usunac known_macs.json.
 
 ## Kwarantanna nowych urządzeń (-quarantine, tylko Linux)
 
@@ -65,4 +65,4 @@ Domyślnie: http://127.0.0.1:8080 (flagi `-http`, `-token`; `-http ""` wyłącza
     POST /api/devices/{mac}/block     zablokuj urządzenie na stałe
 Dostęp z innych maszyn: `-http 0.0.0.0:8080 -token TAJNY`, potem http://IP:8080/?token=TAJNY
 i `sudo firewall-cmd --add-port=8080/tcp --permanent && sudo firewall-cmd --reload`.
-Token podawaj nagłówkiem `Authorization: Bearer TAJNY` lub `?token=`. Ruch nie jest szyfrowany (HTTP).
+Token podawac nagłówkiem `Authorization: Bearer TAJNY` lub `?token=`. Ruch nie jest szyfrowany (HTTP).
