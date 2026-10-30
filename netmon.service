@@ -1,0 +1,21 @@
+[Unit]
+Description=Network device monitor (new MAC -> syslog)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/netmon -interval 60s
+# ExecStart=/usr/local/bin/netmon -iface ens192 -interval 60s -syslog-remote udp://10.0.0.5:514
+DynamicUser=yes
+StateDirectory=netmon
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

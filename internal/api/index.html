@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>netmon</title>
+<style>
+:root{--bg:#fff;--fg:#1f1f1e;--mu:#6b6a65;--bd:#d9d7cf;--ok:#1d7a4f;--bad:#b3382c;--warn:#a86a0c;--card:#f6f5f1}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1a;--fg:#e8e6df;--mu:#a09e95;--bd:#3a3a36;--ok:#5ac28f;--bad:#f08a7e;--warn:#e8b25a;--card:#262624}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+h1{font-size:18px;font-weight:500;margin:0 0 12px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--card);border-radius:8px;padding:10px 16px;min-width:110px}
+.card b{display:block;font-size:24px;font-weight:500}.card span{color:var(--mu);font-size:12px}
+.card.pend b{color:var(--warn)}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:14px}@media(max-width:900px){.row{grid-template-columns:1fr}}
+input{width:100%;box-sizing:border-box;padding:6px 8px;margin-bottom:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500;font-size:12px}
+.on{color:var(--ok)}.off{color:var(--bad)}
+.badge{padding:2px 8px;border-radius:10px;font-size:12px}
+.badge.approved{background:var(--card);color:var(--mu)}
+.badge.pending{background:var(--warn);color:#fff}
+.badge.blocked{background:var(--bad);color:#fff}
+tr.pending{background:color-mix(in srgb, var(--warn) 10%, transparent)}
+button{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;margin-right:4px}
+button.ok{border-color:var(--ok);color:var(--ok)}button.bad{border-color:var(--bad);color:var(--bad)}
+button:hover{filter:brightness(0.95)}
+.ev{font:12px ui-monospace,monospace;border-bottom:1px solid var(--bd);padding:4px 0;word-break:break-word}
+.WARNING{color:var(--warn)}.ERROR{color:var(--bad)}.t{color:var(--mu)}
+#st{color:var(--mu);font-size:12px;margin-top:8px}
+</style></head><body>
+<h1>netmon</h1>
+<div class="cards" id="cards"></div>
+<div class="row">
+<div><input id="q" placeholder="Filtr: MAC, IP, producent..."><div class="scroll"><table><thead><tr><th>Online</th><th>Status</th><th>MAC</th><th>IP</th><th>Producent</th><th>Ostatnio</th><th>Decyzja</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div><div style="color:var(--mu);font-size:12px;margin-bottom:8px">Ostatnie zdarzenia</div><div id="ev"></div></div>
+</div>
+<div id="st"></div>
+<script>
+const tok=new URLSearchParams(location.search).get('token');
+const H=tok?{Authorization:'Bearer '+tok}:{};
+let devs=[];
+const get=u=>fetch(u,{headers:H}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const post=u=>fetch(u,{method:'POST',headers:H}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmt=s=>new Date(s).toLocaleString('pl-PL');
+const labels={approved:'zatwierdzone',pending:'oczekuje',blocked:'zablokowane'};
+async function decide(mac,action){
+  try{await post(`/api/devices/${encodeURIComponent(mac)}/${action}`);await load();}
+  catch(err){document.getElementById('st').textContent='Błąd: '+err.message;}
+}
+function draw(){
+  const q=document.getElementById('q').value.toLowerCase(),tb=document.getElementById('tb');tb.replaceChildren();
+  devs.filter(d=>(d.mac+d.ip+d.vendor).toLowerCase().includes(q)).forEach(d=>{
+    const st=d.status||'approved';
+    const tr=el('tr',st==='pending'?'pending':'');
+    tr.append(
+      el('td',d.online?'on':'off',d.online?'online':'offline'),
+      (()=>{const td=el('td');td.append(el('span','badge '+st,labels[st]||st));return td})(),
+      el('td',0,d.mac),el('td',0,d.ip),el('td',0,d.vendor),el('td',0,fmt(d.last_seen))
+    );
+    const dec=el('td');
+    if(st!=='approved'){const b=el('button','ok','Zatwierdź');b.onclick=()=>decide(d.mac,'approve');dec.append(b);}
+    if(st!=='blocked'){const b=el('button','bad','Blokuj');b.onclick=()=>decide(d.mac,'block');dec.append(b);}
+    tr.append(dec);
+    tb.append(tr)});
+}
+async function load(){
+  try{
+    const [s,d,e]=await Promise.all([get('/api/stats'),get('/api/devices'),get('/api/events?limit=60')]);
+    const pending=d.filter(x=>x.status==='pending').length;
+    const c=document.getElementById('cards');c.replaceChildren();
+    [['Razem',s.total,''],['Online',s.online,''],['Offline',s.offline,''],['Oczekujące',pending,pending?'pend':''],['Nowe (24 h)',s.new_24h,'']].forEach(([l,v,cls])=>{const k=el('div','card '+cls);k.append(el('b',0,v),el('span',0,l));c.append(k)});
+    devs=d;draw();
+    const ev=document.getElementById('ev');ev.replaceChildren();
+    e.forEach(x=>{const r=el('div','ev '+x.level);r.append(el('span','t',new Date(x.time).toLocaleTimeString('pl-PL')+' '),el('span',0,x.msg));ev.append(r)});
+    document.getElementById('st').textContent='Odświeżono: '+new Date().toLocaleTimeString('pl-PL');
+  }catch(err){document.getElementById('st').textContent='Błąd: '+err.message+(err.message==='401'?' (dodaj ?token=...)':'')}
+}
+document.getElementById('q').addEventListener('input',draw);
+load();setInterval(load,5000);
+</script></body></html>
