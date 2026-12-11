@@ -55,11 +55,12 @@ func (s *gsScanner) Sweep(_ []net.IP, observe Observer, stop <-chan struct{}) er
 }
 
 // arpOnly: klasyczny BPF "ldh [12]; jeq 0x0806; ret 262144; ret 0".
+// arpOnly: klasyczny BPF "ldh [12]; jeq 0x0806; ret 262144; ret 0".
 var arpOnly = []sendrecv.BPFInstruction{
-	{Op: 0x28, K: 12},
-	{Op: 0x15, Jf: 1, K: 0x0806},
-	{Op: 0x06, K: 262144},
-	{Op: 0x06, K: 0},
+	{Code: 0x28, K: 12},
+	{Code: 0x15, Jf: 1, K: 0x0806},
+	{Code: 0x06, K: 262144},
+	{Code: 0x06, K: 0},
 }
 
 func asIP(v any) net.IP {

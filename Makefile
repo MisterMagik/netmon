@@ -12,9 +12,6 @@ build:
 build-rawsock:
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags rawsock $(FLAGS) -o netmon .
 
-windows:
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build $(FLAGS) -o netmon.exe .
-
 install: build
 	install -m 755 netmon /usr/local/bin/netmon
 	install -m 644 netmon.service /etc/systemd/system/netmon.service

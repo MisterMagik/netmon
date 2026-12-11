@@ -2,16 +2,21 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>netmon</title>
 <style>
-:root{--bg:#fff;--fg:#1f1f1e;--mu:#6b6a65;--bd:#d9d7cf;--ok:#1d7a4f;--bad:#b3382c;--warn:#a86a0c;--card:#f6f5f1}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1c1a;--fg:#e8e6df;--mu:#a09e95;--bd:#3a3a36;--ok:#5ac28f;--bad:#f08a7e;--warn:#e8b25a;--card:#262624}}
-body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+:root{--bg:#fff;--fg:#1f1f1e;--mu:#6b6a65;--bd:#d9d7cf;--ok:#1d7a4f;--bad:#b3382c;--warn:#a86a0c;--info:#2f6db5;--card:#f6f5f1}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1a;--fg:#e8e6df;--mu:#a09e95;--bd:#3a3a36;--ok:#5ac28f;--bad:#f08a7e;--warn:#e8b25a;--info:#7db0ee;--card:#262624}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;max-width:1400px;margin-inline:auto}
 h1{font-size:18px;font-weight:500;margin:0 0 12px}
+h2{font-size:13px;font-weight:500;color:var(--mu);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+section{margin-bottom:20px}
 .cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .card{background:var(--card);border-radius:8px;padding:10px 16px;min-width:110px}
 .card b{display:block;font-size:24px;font-weight:500}.card span{color:var(--mu);font-size:12px}
 .card.pend b{color:var(--warn)}
-.row{display:grid;grid-template-columns:2fr 1fr;gap:14px}@media(max-width:900px){.row{grid-template-columns:1fr}}
-input{width:100%;box-sizing:border-box;padding:6px 8px;margin-bottom:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.head h2{margin:0}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+input[type=search],input.q{width:100%;padding:6px 8px;margin-bottom:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500;font-size:12px}
 .on{color:var(--ok)}.off{color:var(--bad)}
@@ -20,42 +25,153 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-sp
 .badge.pending{background:var(--warn);color:#fff}
 .badge.blocked{background:var(--bad);color:#fff}
 tr.pending{background:color-mix(in srgb, var(--warn) 10%, transparent)}
-button{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;margin-right:4px}
+tr.hl{outline:2px solid var(--info);outline-offset:-2px}
+button,a.btn{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;margin-right:4px;text-decoration:none;display:inline-block;line-height:1.3}
 button.ok{border-color:var(--ok);color:var(--ok)}button.bad{border-color:var(--bad);color:var(--bad)}
-button:hover{filter:brightness(0.95)}
-.ev{font:12px ui-monospace,monospace;border-bottom:1px solid var(--bd);padding:4px 0;word-break:break-word}
-.WARNING{color:var(--warn)}.ERROR{color:var(--bad)}.t{color:var(--mu)}
+button:hover,a.btn:hover{filter:brightness(0.95)}
+td.nm{cursor:text;min-width:120px}td.nm:hover{background:var(--card)}
+td.nm i{color:var(--mu);font-style:normal}
+td.nm input{width:160px;margin:0;padding:3px 6px}
+.chk{font-size:12px;color:var(--mu);display:flex;align-items:center;gap:4px;cursor:pointer}
+
+/* graf */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:6px}
+.legend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px;border:2px solid}
+.dot.online{background:var(--ok);border-color:var(--ok)}
+.dot.joining{border-style:dashed;border-color:var(--warn)}
+.dot.blocked{background:var(--bad);border-color:var(--bad)}
+.dot.offline{border-color:var(--mu)}
+#graph{background:var(--card);border-radius:8px;padding:4px}
+#graph svg{display:block;width:100%;height:auto;max-height:520px}
+#graph text{fill:var(--fg);font:11px system-ui,sans-serif;text-anchor:middle}
+#graph text.sub{fill:var(--mu);font-size:10px}
+#graph .edge{stroke:var(--bd);stroke-width:1.5}
+#graph .edge.joining{stroke:var(--warn);stroke-dasharray:5 4}
+#graph .edge.blocked{stroke:var(--bad);stroke-dasharray:2 4}
+#graph .edge.offline{stroke-dasharray:1 5}
+#graph g.n{cursor:pointer}
+#graph g.n circle.c{stroke-width:2.5;fill:var(--bg)}
+#graph g.online circle.c{fill:var(--ok);stroke:var(--ok)}
+#graph g.joining circle.c{stroke:var(--warn);stroke-dasharray:4 3}
+#graph g.blocked circle.c{fill:var(--bad);stroke:var(--bad)}
+#graph g.offline circle.c{stroke:var(--mu)}
+#graph g.offline{opacity:.65}
+#graph circle.pulse{fill:none;stroke:var(--warn);stroke-width:2;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{from{r:18;opacity:.8}to{r:30;opacity:0}}
+@media(prefers-reduced-motion:reduce){#graph circle.pulse{animation:none;opacity:.4}}
+#graph .glyph{fill:#fff;font-weight:600;font-size:12px}
+#graph g.joining .glyph{fill:var(--warn)}#graph g.offline .glyph{fill:var(--mu)}
+#graph .hub circle.c{fill:var(--card);stroke:var(--fg);stroke-width:2}
+.empty{color:var(--mu);padding:24px;text-align:center}
+
+/* dziennik: zwijana sekcja na każdy MAC */
+details.grp{border:1px solid var(--bd);border-radius:8px;margin-bottom:6px;background:var(--bg)}
+details.grp>summary{list-style:none;cursor:pointer;padding:7px 10px;display:flex;align-items:center;gap:10px;min-width:0}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"▸";color:var(--mu);font-size:11px;width:10px;flex:none}
+details.grp[open]>summary::before{content:"▾"}
+details.grp>summary:hover{background:var(--card);border-radius:8px}
+.g-title{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.g-sub{color:var(--mu);font:12px ui-monospace,monospace;white-space:nowrap}
+.g-meta{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:12px;white-space:nowrap;flex:none}
+.cnt{background:var(--card);border-radius:10px;padding:1px 8px}
+.g-body{border-top:1px solid var(--bd);max-height:260px;overflow-y:auto;padding:2px 10px 4px}
+.ev{display:grid;grid-template-columns:92px 108px minmax(0,1fr);gap:8px;align-items:baseline;font:12px ui-monospace,monospace;padding:3px 0;border-bottom:1px dotted var(--bd)}
+.ev:last-child{border-bottom:0}
+.ev .t{color:var(--mu)}
+.ev .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ev.x .d{white-space:normal;word-break:break-word}
+.k{font:11px system-ui,sans-serif;padding:1px 7px;border-radius:9px;justify-self:start;white-space:nowrap;background:var(--card);color:var(--mu)}
+.k.WARNING{background:var(--warn);color:#fff}.k.ERROR{background:var(--bad);color:#fff}.k.NOTICE{color:var(--info);border:1px solid var(--info);background:none}
+@media(max-width:640px){.ev{grid-template-columns:70px minmax(0,1fr)}.ev .k{display:none}.g-sub{display:none}}
 #st{color:var(--mu);font-size:12px;margin-top:8px}
 </style></head><body>
 <h1>netmon</h1>
 <div class="cards" id="cards"></div>
-<div class="row">
-<div><input id="q" placeholder="Filtr: MAC, IP, producent..."><div class="scroll"><table><thead><tr><th>Online</th><th>Status</th><th>MAC</th><th>IP</th><th>Producent</th><th>Ostatnio</th><th>Decyzja</th></tr></thead><tbody id="tb"></tbody></table></div></div>
-<div><div style="color:var(--mu);font-size:12px;margin-bottom:8px">Ostatnie zdarzenia</div><div id="ev"></div></div>
-</div>
+
+<section>
+  <div class="head"><h2>Graf sieci</h2>
+    <label class="chk"><input type="checkbox" id="showOff"> pokaż offline</label></div>
+  <div class="legend" id="legend"></div>
+  <div id="graph"></div>
+</section>
+
+<section>
+  <div class="head"><h2>Urządzenia</h2>
+    <div class="tools">
+      <a class="btn" id="csvDev" href="#" download>⬇ CSV urządzeń</a>
+      <a class="btn" id="csvEv" href="#" download>⬇ CSV zdarzeń</a>
+    </div></div>
+  <input type="search" class="q" id="q" placeholder="Filtr: nazwa, MAC, IP, producent...">
+  <div class="scroll"><table><thead><tr><th>Online</th><th>Status</th><th>Nazwa</th><th>MAC</th><th>IP</th><th>Producent</th><th>Ruch</th><th>Ostatnio</th><th>Decyzja</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<section>
+  <div class="head"><h2>Dziennik zdarzeń (per urządzenie)</h2>
+    <div class="tools"><button id="openAll">Rozwiń wszystkie</button><button id="closeAll">Zwiń wszystkie</button></div></div>
+  <div id="ev"></div>
+</section>
 <div id="st"></div>
+
 <script>
 const tok=new URLSearchParams(location.search).get('token');
 const H=tok?{Authorization:'Bearer '+tok}:{};
-let devs=[];
+const withTok=u=>tok?u+(u.includes('?')?'&':'?')+'token='+encodeURIComponent(tok):u;
 const get=u=>fetch(u,{headers:H}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-const post=u=>fetch(u,{method:'POST',headers:H}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const post=(u,body)=>fetch(u,{method:'POST',headers:body?{...H,'Content-Type':'application/json'}:H,body:body?JSON.stringify(body):undefined}).then(r=>{if(!r.ok)return r.text().then(t=>{throw new Error(t||r.status)});return r.json()});
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NS='http://www.w3.org/2000/svg';
+const sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
 const fmt=s=>new Date(s).toLocaleString('pl-PL');
+const fmtBytes=(b,p)=>{if(!p)return'–';const u=['B','KB','MB','GB'];let i=0,n=b||0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return `${n.toFixed(n<10&&i>0?1:0)} ${u[i]} (${p})`;};
+const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const labels={approved:'zatwierdzone',pending:'oczekuje',blocked:'zablokowane'};
+const kindPL={'NEW DEVICE':'nowe urządzenie','DEVICE OFFLINE':'offline','DEVICE BACK':'wróciło','IP CHANGE':'zmiana IP','DEVICE APPROVED':'zatwierdzone','DEVICE BLOCKED':'zablokowane','DEVICE RENAMED':'zmiana nazwy','JOIN ATTEMPT':'próba dołączenia'};
+const setStatus=t=>document.getElementById('st').textContent=t;
+
+let devs=[],evs=[],nodes=[],sig={},editing=false,hl='';
+const openKeys=new Set();
+try{JSON.parse(localStorage.getItem('netmonOpen')||'[]').forEach(k=>openKeys.add(k))}catch(e){}
+const saveOpen=()=>{try{localStorage.setItem('netmonOpen',JSON.stringify([...openKeys]))}catch(e){}};
+const nameOf=mac=>{const d=devs.find(x=>x.mac===mac);return d&&d.name?d.name:''};
+
 async function decide(mac,action){
-  try{await post(`/api/devices/${encodeURIComponent(mac)}/${action}`);await load();}
-  catch(err){document.getElementById('st').textContent='Błąd: '+err.message;}
+  try{await post(`/api/devices/${encodeURIComponent(mac)}/${action}`);await load(true);}
+  catch(err){setStatus('Błąd: '+err.message);}
 }
-function draw(){
+async function rename(mac,name){
+  try{await post(`/api/devices/${encodeURIComponent(mac)}/name`,{name});}
+  catch(err){setStatus('Błąd: '+err.message);}
+  editing=false;await load(true);
+}
+
+/* ---------- tabela ---------- */
+function nameCell(d){
+  const td=el('td','nm');td.title='Kliknij, aby nadać własną nazwę temu adresowi MAC';
+  const show=()=>{td.replaceChildren();if(d.name)td.textContent=d.name;else td.append(el('i',0,'+ dodaj nazwę'))};
+  show();
+  td.onclick=()=>{
+    if(td.querySelector('input'))return;
+    editing=true;
+    const i=el('input');i.value=d.name||'';i.maxLength=64;i.placeholder='np. Laptop Ani';
+    td.replaceChildren(i);i.focus();i.select();
+    let done=false;
+    const finish=save=>{if(done)return;done=true;if(save)rename(d.mac,i.value);else{editing=false;show();}};
+    i.onkeydown=e=>{if(e.key==='Enter')finish(true);else if(e.key==='Escape')finish(false)};
+    i.onblur=()=>finish(true);
+  };
+  return td;
+}
+function drawTable(){
   const q=document.getElementById('q').value.toLowerCase(),tb=document.getElementById('tb');tb.replaceChildren();
-  devs.filter(d=>(d.mac+d.ip+d.vendor).toLowerCase().includes(q)).forEach(d=>{
+  devs.filter(d=>(d.mac+d.ip+d.vendor+(d.name||'')).toLowerCase().includes(q)).forEach(d=>{
     const st=d.status||'approved';
-    const tr=el('tr',st==='pending'?'pending':'');
+    const tr=el('tr',(st==='pending'?'pending':'')+(hl===d.mac?' hl':''));tr.dataset.mac=d.mac;
     tr.append(
       el('td',d.online?'on':'off',d.online?'online':'offline'),
       (()=>{const td=el('td');td.append(el('span','badge '+st,labels[st]||st));return td})(),
-      el('td',0,d.mac),el('td',0,d.ip),el('td',0,d.vendor),el('td',0,fmt(d.last_seen))
+      nameCell(d),
+      el('td',0,d.mac),el('td',0,d.ip),el('td',0,d.vendor),el('td',0,fmtBytes(d.bytes,d.packets)),el('td',0,fmt(d.last_seen))
     );
     const dec=el('td');
     if(st!=='approved'){const b=el('button','ok','Zatwierdź');b.onclick=()=>decide(d.mac,'approve');dec.append(b);}
@@ -63,18 +179,109 @@ function draw(){
     tr.append(dec);
     tb.append(tr)});
 }
-async function load(){
-  try{
-    const [s,d,e]=await Promise.all([get('/api/stats'),get('/api/devices'),get('/api/events?limit=60')]);
-    const pending=d.filter(x=>x.status==='pending').length;
-    const c=document.getElementById('cards');c.replaceChildren();
-    [['Razem',s.total,''],['Online',s.online,''],['Offline',s.offline,''],['Oczekujące',pending,pending?'pend':''],['Nowe (24 h)',s.new_24h,'']].forEach(([l,v,cls])=>{const k=el('div','card '+cls);k.append(el('b',0,v),el('span',0,l));c.append(k)});
-    devs=d;draw();
-    const ev=document.getElementById('ev');ev.replaceChildren();
-    e.forEach(x=>{const r=el('div','ev '+x.level);r.append(el('span','t',new Date(x.time).toLocaleTimeString('pl-PL')+' '),el('span',0,x.msg));ev.append(r)});
-    document.getElementById('st').textContent='Odświeżono: '+new Date().toLocaleTimeString('pl-PL');
-  }catch(err){document.getElementById('st').textContent='Błąd: '+err.message+(err.message==='401'?' (dodaj ?token=...)':'')}
+
+/* ---------- graf ---------- */
+function drawGraph(){
+  const box=document.getElementById('graph');box.replaceChildren();
+  const showOff=document.getElementById('showOff').checked;
+  const cnt={online:0,joining:0,blocked:0,offline:0};
+  nodes.forEach(n=>{if(!n.self)cnt[n.state]++});
+  const lg=document.getElementById('legend');lg.replaceChildren();
+  [['online','online'],['joining','chce się przyłączyć'],['blocked','zablokowane'],['offline','offline']].forEach(([s,t])=>{
+    const sp=el('span');sp.append(el('span','dot '+s),document.createTextNode(`${t}: ${cnt[s]}`));lg.append(sp)});
+  const gw=nodes.find(n=>n.gateway);
+  const rest=nodes.filter(n=>n!==gw&&(showOff||n.state!=='offline'));
+  const ipKey=n=>(n.ip||'').split('.').reduce((a,x)=>a*256+(+x||0),0);
+  const by=(...st)=>rest.filter(n=>st.includes(n.state)).sort((a,b)=>ipKey(a)-ipKey(b)||a.mac.localeCompare(b.mac));
+  // pierścienie: online (wewn.), oczekujące/zablokowane (środk.), offline (zewn.)
+  const rings=[by('online'),by('joining','blocked'),by('offline')].filter(r=>r.length);
+  if(!nodes.length){box.append(el('div','empty','Brak danych - czekam na pierwszy skan...'));return}
+  const SP=88;let r=0;const place=[];
+  rings.forEach((list,ri)=>{r=Math.max(ri?r+105:0,125,list.length*SP/(2*Math.PI));
+    list.forEach((n,i)=>{const a=-Math.PI/2+2*Math.PI*i/list.length+ri*0.3;place.push({n,x:r*Math.cos(a),y:r*Math.sin(a)})})});
+  const R=Math.max(r,60)+62,W=2*R,svg=sv('svg',{viewBox:`${-R} ${-R} ${W} ${W}`,role:'img','aria-label':'Graf urządzeń w sieci'});
+  const edges=sv('g'),ng=sv('g');svg.append(edges,ng);
+  const hubLabel=gw?(gw.name||'brama'):'sieć';
+  place.forEach(({n,x,y})=>edges.append(sv('line',{class:'edge '+n.state,x1:0,y1:0,x2:x,y2:y})));
+  const node=(n,x,y,cls,glyph)=>{
+    const g=sv('g',{class:'n '+cls,transform:`translate(${x},${y})`});
+    if(n.state==='joining')g.append(sv('circle',{class:'pulse',r:18}));
+    g.append(sv('circle',{class:'c',r:18}));
+    g.append(sv('text',{class:'glyph',y:4},glyph));
+    const title=n.name||n.ip||n.mac;
+    g.append(sv('text',{y:33},cut(title,18)));
+    const sub=n.name?(n.ip||n.mac):(n.ip?n.vendor||'':n.vendor||'');
+    if(sub)g.append(sv('text',{class:'sub',y:44},cut(sub,22)));
+    const tip=[n.name,n.ip,n.mac,n.vendor,{online:'online',offline:'offline',joining:'chce się przyłączyć',blocked:'zablokowane'}[n.state]+(n.self?' (ta maszyna)':'')].filter(Boolean).join('\n');
+    g.append(sv('title',{},tip));
+    g.onclick=()=>{if(n.self)return;document.getElementById('q').value=n.mac;hl=n.mac;drawTable();
+      const row=document.querySelector(`tr[data-mac="${n.mac}"]`);if(row)row.scrollIntoView({behavior:'smooth',block:'center'});else setStatus('To urządzenie jeszcze nie ma wpisu w tabeli (nieznany MAC - próba dołączenia).')};
+    ng.append(g);
+  };
+  // środek: brama (lub wirtualna "sieć")
+  const hub=sv('g',{class:'n hub',transform:'translate(0,0)'});
+  hub.append(sv('circle',{class:'c',r:22}),sv('text',{class:'glyph',y:4,style:'fill:var(--fg)'},'⌂'),sv('text',{y:38},cut(hubLabel,18)));
+  if(gw){hub.append(sv('text',{class:'sub',y:49},gw.ip||''));hub.append(sv('title',{},[gw.name,gw.ip,gw.mac,gw.vendor,'brama'].filter(Boolean).join('\n')))}
+  ng.append(hub);
+  place.forEach(({n,x,y})=>node(n,x,y,n.state,n.self?'N':n.state==='blocked'?'✕':n.state==='joining'?'?':n.state==='offline'?'–':'●'));
+  box.append(svg);
 }
-document.getElementById('q').addEventListener('input',draw);
+
+/* ---------- dziennik: zwijana sekcja per MAC ---------- */
+function relTime(s){const d=new Date(s),n=new Date();
+  return d.toDateString()===n.toDateString()?d.toLocaleTimeString('pl-PL'):d.toLocaleDateString('pl-PL',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}
+function drawEvents(){
+  const root=document.getElementById('ev');
+  const scr={};root.querySelectorAll('details').forEach(d=>{const b=d.querySelector('.g-body');if(b)scr[d.dataset.k]=b.scrollTop});
+  root.replaceChildren();
+  const groups=new Map();
+  evs.forEach(e=>{const k=e.mac||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}); // evs: najnowsze pierwsze
+  if(!groups.size){root.append(el('div','empty','Brak zdarzeń.'));return}
+  [...groups.entries()].forEach(([k,list])=>{
+    const d=el('details','grp');d.dataset.k=k||'_system';
+    const key=d.dataset.k;d.open=openKeys.has(key);
+    const dev=devs.find(x=>x.mac===k);
+    const sum=el('summary');
+    sum.append(el('span','g-title',k?(dev&&dev.name?dev.name:k):'System'));
+    if(k)sum.append(el('span','g-sub',(dev&&dev.name?k+'  ':'')+(dev&&dev.ip?dev.ip:'')));
+    const meta=el('span','g-meta');
+    const last=list[0];
+    meta.append(el('span','k '+last.level,kindPL[last.kind]||last.kind||last.level.toLowerCase()),el('span',0,relTime(last.time)),el('span','cnt',list.length));
+    if(k){const a=el('a','btn','CSV');a.href=withTok('/api/report/events.csv?mac='+encodeURIComponent(k));a.download='';a.title='Pobierz zdarzenia tego urządzenia';a.onclick=e=>e.stopPropagation();meta.append(a)}
+    sum.append(meta);d.append(sum);
+    const body=el('div','g-body');
+    list.slice(0,100).forEach(x=>{
+      const row=el('div','ev');
+      const dd=el('span','d',x.detail||x.msg);dd.title=x.msg;dd.onclick=()=>row.classList.toggle('x');
+      row.append(el('span','t',relTime(x.time)),el('span','k '+x.level,kindPL[x.kind]||x.kind||x.level.toLowerCase()),dd);
+      body.append(row)});
+    if(list.length>100)body.append(el('div','t',`… starsze (${list.length-100}) tylko w CSV`));
+    d.append(body);
+    d.addEventListener('toggle',()=>{d.open?openKeys.add(key):openKeys.delete(key);saveOpen()});
+    root.append(d);
+    if(scr[key])body.scrollTop=scr[key];
+  });
+}
+
+async function load(force){
+  try{
+    const [s,d,e,g]=await Promise.all([get('/api/stats'),get('/api/devices'),get('/api/events?limit=1000'),get('/api/graph')]);
+    const pend=d.filter(x=>x.status==='pending').length+g.nodes.filter(n=>n.state==='joining'&&!d.some(x=>x.mac===n.mac)).length;
+    const c=document.getElementById('cards');c.replaceChildren();
+    [['Razem',s.total,''],['Online',s.online,''],['Offline',s.offline,''],['Chcą dołączyć',pend,pend?'pend':''],['Nowe (24 h)',s.new_24h,'']].forEach(([l,v,cls])=>{const k=el('div','card '+cls);k.append(el('b',0,v),el('span',0,l));c.append(k)});
+    const ns=JSON.stringify([d.map(x=>[x.mac,x.name,x.ip,x.online,x.status,x.bytes,x.last_seen]),g.nodes.map(x=>[x.mac,x.name,x.state,x.ip])]),es=JSON.stringify(e.map(x=>x.time+x.msg));
+    const devChanged=force||ns!==sig.d, evChanged=force||es!==sig.e||devChanged;
+    devs=d;nodes=g.nodes;evs=e;sig={d:ns,e:es};
+    if(devChanged){drawGraph();if(!editing)drawTable();}
+    if(evChanged)drawEvents();
+    setStatus('Odświeżono: '+new Date().toLocaleTimeString('pl-PL'));
+  }catch(err){setStatus('Błąd: '+err.message+(err.message==='401'?' (dodaj ?token=...)':''))}
+}
+document.getElementById('q').addEventListener('input',()=>{hl='';drawTable()});
+document.getElementById('showOff').addEventListener('change',drawGraph);
+document.getElementById('csvDev').href=withTok('/api/report/devices.csv');
+document.getElementById('csvEv').href=withTok('/api/report/events.csv');
+document.getElementById('openAll').onclick=()=>{document.querySelectorAll('#ev details').forEach(d=>d.open=true)};
+document.getElementById('closeAll').onclick=()=>{document.querySelectorAll('#ev details').forEach(d=>d.open=false)};
 load();setInterval(load,5000);
 </script></body></html>

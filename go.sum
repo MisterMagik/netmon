@@ -1,6 +1,4 @@
-github.com/smallnest/goscapy v0.0.0-20260612034131-338e82d85c17 h1:07NiHRlJgzPFT29TNi654RAgMZxv5MUjkqRAQCikaJg=
-github.com/smallnest/goscapy v0.0.0-20260612034131-338e82d85c17/go.mod h1:dSS2F/22U72bqAw+F41WOMiaKCRMQCMxJiXlH/i3DsU=
-golang.org/x/net v0.56.0 h1:Rw8j/hFzGvJUZwNBXnAtf5sVDVt+65SK2C7IxCxZt5o=
-golang.org/x/net v0.56.0/go.mod h1:D3Ku6r+V6JROoZK144D2XfMHFcMq/0zSfLelVTCFKec=
+github.com/smallnest/goscapy v0.2.0 h1:cz+j+hfl7zhlC2TNXJ/658ZUd2xkIVgN8eiTMjZEHrg=
+github.com/smallnest/goscapy v0.2.0/go.mod h1:dv2HFONeKsZ0cMJK0U1Kj6zmZqqIKbho0mix7HcKau4=
 golang.org/x/sys v0.46.0 h1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=
 golang.org/x/sys v0.46.0/go.mod h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=
